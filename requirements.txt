@@ -1,0 +1,5 @@
+# Pinned so the Lambda layer always has a boto3 new enough for the Bedrock
+# Converse API with toolConfig. The managed runtime's bundled boto3 lags and is
+# the usual cause of "Converse is not a valid operation" in Lambda.
+boto3>=1.40.0,<2.0.0
+botocore>=1.40.0,<2.0.0

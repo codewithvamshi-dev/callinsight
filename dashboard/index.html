@@ -1,0 +1,1026 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call Insight</title>
+<style>
+/* ------------------------------------------------------------------ tokens */
+:root {
+  color-scheme: light;
+  --surface-1: #fcfcfb;
+  --plane: #f9f9f7;
+  --ink-1: #0b0b0b;
+  --ink-2: #52514e;
+  --ink-muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11,11,11,0.10);
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a;
+  --s4: #eda100; --s5: #e87ba4; --s6: #008300;
+  --s7: #6250d6; --s8: #e34948;
+  --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b;
+  --up-good: #006300;
+  --seq-250: #86b6ef; --seq-350: #5598e7; --seq-450: #2a78d6; --seq-550: #1c5cab; --seq-650: #104281;
+  --radius: 10px;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --plane: #0d0d0d;
+    --ink-1: #f0efec;
+    --ink-2: #c3c2b7;
+    --ink-muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255,255,255,0.10);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+    --s4: #c98500; --s5: #d55181; --s6: #008300;
+    --s7: #9085e9; --s8: #e66767;
+    --up-good: #0ca30c;
+    --seq-250: #184f95; --seq-350: #1c5cab; --seq-450: #256abf; --seq-550: #3987e5; --seq-650: #86b6ef;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-1: #1a1a19;
+  --plane: #0d0d0d;
+  --ink-1: #f0efec;
+  --ink-2: #c3c2b7;
+  --ink-muted: #898781;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --border: rgba(255,255,255,0.10);
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+  --s4: #c98500; --s5: #d55181; --s6: #008300;
+  --s7: #9085e9; --s8: #e66767;
+  --up-good: #0ca30c;
+  --seq-250: #184f95; --seq-350: #1c5cab; --seq-450: #256abf; --seq-550: #3987e5; --seq-650: #86b6ef;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 0;
+  background: var(--plane); color: var(--ink-1);
+  font-family: var(--font); font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1280px; margin: 0 auto; padding: 24px 16px 72px; }
+
+/* ------------------------------------------------------------------ header */
+header.top { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+h1 { font-size: 20px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
+.sub { color: var(--ink-2); font-size: 13px; margin-top: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-1); }
+.seg button {
+  appearance: none; border: 0; background: transparent; color: var(--ink-2);
+  font: inherit; font-size: 13px; padding: 6px 12px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--ink-1); color: var(--surface-1); font-weight: 600; }
+.seg button + button { border-left: 1px solid var(--border); }
+.btn {
+  appearance: none; font: inherit; font-size: 13px; cursor: pointer;
+  background: var(--surface-1); color: var(--ink-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px;
+}
+.btn:hover { background: var(--plane); }
+.btn.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); font-weight: 600; }
+
+/* ------------------------------------------------------------------- cards */
+.card {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 18px;
+}
+.card h2 { font-size: 13px; font-weight: 650; margin: 0 0 2px; letter-spacing: 0.01em; }
+.card .note { font-size: 12px; color: var(--ink-muted); margin: 0 0 14px; }
+.grid { display: grid; gap: 14px; }
+.tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 14px; }
+.two { grid-template-columns: 1fr 1fr; }
+@media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+
+/* -------------------------------------------------------------- stat tiles */
+.tile .label { font-size: 12px; color: var(--ink-2); }
+.tile .value { font-size: 26px; font-weight: 640; letter-spacing: -0.02em; margin-top: 4px; }
+.tile .delta { font-size: 12px; margin-top: 2px; color: var(--ink-muted); display: flex; align-items: center; gap: 4px; }
+.tile .delta.up { color: var(--critical); }
+.tile .delta.down { color: var(--up-good); }
+
+/* ------------------------------------------------------------------ charts */
+svg { display: block; width: 100%; overflow: visible; }
+svg text { font-family: var(--font); fill: var(--ink-2); }
+.tick { font-size: 11px; fill: var(--ink-muted); }
+.dlabel { font-size: 11px; font-weight: 600; fill: var(--ink-1); }
+.catlabel { font-size: 12px; fill: var(--ink-1); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font-size: 12px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+
+/* ----------------------------------------------------------------- tooltip */
+#tip {
+  position: fixed; pointer-events: none; opacity: 0; transition: opacity .09s;
+  background: var(--surface-1); color: var(--ink-1);
+  border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.14);
+  padding: 8px 10px; font-size: 12px; z-index: 60; max-width: 260px;
+}
+#tip .t-title { font-weight: 650; margin-bottom: 4px; }
+#tip .t-row { display: flex; gap: 10px; justify-content: space-between; }
+#tip .t-row span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* ------------------------------------------------------------------ tables */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-muted); font-weight: 600; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--plane); }
+.chip {
+  display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px;
+  border-radius: 999px; border: 1px solid var(--border); white-space: nowrap;
+}
+.chip.flag { color: var(--critical); border-color: var(--critical); }
+.chip.review { color: var(--serious); border-color: var(--serious); }
+.chip.ok { color: var(--up-good); border-color: var(--good); }
+.mono { font-variant-numeric: tabular-nums; }
+.truncate { max-width: 420px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* ------------------------------------------------------------------ drawer */
+#drawer {
+  position: fixed; inset: 0 0 0 auto; width: min(560px, 100%);
+  background: var(--surface-1); border-left: 1px solid var(--border);
+  box-shadow: -8px 0 32px rgba(0,0,0,.18);
+  transform: translateX(100%); transition: transform .18s ease;
+  z-index: 50; display: flex; flex-direction: column;
+}
+#drawer.open { transform: none; }
+#drawer .dhead { padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+#drawer .dbody { padding: 16px 18px 40px; overflow-y: auto; }
+#drawer h3 { margin: 18px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-muted); }
+#drawer h3:first-child { margin-top: 0; }
+.kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; font-size: 13px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; }
+.transcript {
+  background: var(--plane); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 12px; font-size: 12.5px; max-height: 320px; overflow-y: auto; white-space: pre-wrap;
+}
+textarea {
+  width: 100%; min-height: 110px; font: inherit; font-size: 13px; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--plane); color: var(--ink-1);
+  resize: vertical;
+}
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.28); opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 49; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+
+/* ------------------------------------------------------------------- setup */
+#setup .row { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
+#setup input { font: inherit; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--plane); color: var(--ink-1); width: 100%; }
+.banner {
+  border: 1px solid var(--border); border-left: 3px solid var(--warning);
+  background: var(--surface-1); border-radius: 8px; padding: 10px 14px;
+  font-size: 13px; color: var(--ink-2); margin-bottom: 14px;
+}
+.empty { color: var(--ink-muted); font-size: 13px; padding: 28px 0; text-align: center; }
+.hide { display: none !important; }
+footer { margin-top: 28px; font-size: 12px; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Call Insight</h1>
+      <div class="sub" id="subtitle">Post-call summarisation and issue trends</div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Date range">
+        <button data-days="7" aria-pressed="true">7d</button>
+        <button data-days="14" aria-pressed="false">14d</button>
+        <button data-days="30" aria-pressed="false">30d</button>
+      </div>
+      <button class="btn" id="tableToggle" aria-pressed="false">Table view</button>
+      <button class="btn" id="themeToggle">Theme</button>
+      <button class="btn" id="settingsBtn">Connection</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner hide"></div>
+
+  <section class="card hide" id="setup" style="margin-bottom:14px">
+    <h2>Connect to your pipeline</h2>
+    <p class="note">From the deployed stack: <code>terraform -chdir=infra output -raw api_base_url</code> and <code>terraform -chdir=infra output -raw api_key</code>. Stored in this browser only, never sent anywhere else.</p>
+    <div class="row"><label for="apiUrl">API base URL</label><input id="apiUrl" placeholder="https://xxxx.execute-api.us-east-1.amazonaws.com" autocomplete="off"></div>
+    <div class="row"><label for="apiKey">API key</label><input id="apiKey" type="password" placeholder="x-api-key value" autocomplete="off"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn primary" id="saveConn">Connect</button>
+      <button class="btn" id="demoBtn">Use sample data instead</button>
+      <button class="btn" id="clearConn">Forget</button>
+    </div>
+  </section>
+
+  <div class="grid tiles" id="tiles"></div>
+
+  <div class="grid two" style="margin-bottom:14px">
+    <section class="card">
+      <h2>Why customers are calling</h2>
+      <p class="note">Share of calls by issue category, with the change against the previous period of equal length.</p>
+      <div id="catChart"></div>
+      <div id="catTable" class="hide"></div>
+    </section>
+    <section class="card">
+      <h2>Daily volume by category</h2>
+      <p class="note">Top five categories stacked; everything else grouped.</p>
+      <div id="trendChart"></div>
+      <div class="legend" id="trendLegend"></div>
+      <div id="trendTable" class="hide"></div>
+    </section>
+  </div>
+
+  <div class="grid two" style="margin-bottom:14px">
+    <section class="card">
+      <h2>Customer sentiment</h2>
+      <p class="note">Inferred from the conversation, not from a post-call survey, so it covers every call rather than the few per cent who respond.</p>
+      <div id="sentChart"></div>
+      <div id="sentTable" class="hide"></div>
+    </section>
+    <section class="card">
+      <h2>Regulatory flags raised</h2>
+      <p class="note">Each of these starts a clock or a reporting obligation. Flagged calls are notified, not just counted.</p>
+      <div id="flagChart"></div>
+      <div id="flagTable" class="hide"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <div>
+        <h2 style="margin-bottom:2px">Calls</h2>
+        <p class="note" style="margin:0">Click a row for the generated note, the extracted detail and the transcript.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Call filter">
+        <button data-filter="all" aria-pressed="true">All</button>
+        <button data-filter="review" aria-pressed="false">Needs review</button>
+        <button data-filter="flagged" aria-pressed="false">Flagged</button>
+      </div>
+    </div>
+    <div id="callsTable" style="margin-top:12px"></div>
+  </section>
+
+  <footer>
+    Summaries are generated by a language model from an automatic transcript and are reviewed by an agent before they become part of the customer record.
+  </footer>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+<div class="scrim" id="scrim"></div>
+<aside id="drawer" aria-label="Call detail" aria-hidden="true">
+  <div class="dhead">
+    <div>
+      <div style="font-size:15px;font-weight:650" id="dTitle">-</div>
+      <div class="sub" id="dSub">-</div>
+    </div>
+    <button class="btn" id="dClose">Close</button>
+  </div>
+  <div class="dbody" id="dBody"></div>
+</aside>
+
+<script>
+/* ===========================================================================
+   Call Insight dashboard
+   Zero dependencies and zero build step: inline SVG, hand-rolled scales. That
+   is deliberate. A dashboard that needs a CDN is a dashboard that breaks
+   behind a corporate proxy, and a bank's proxy is exactly where this would run.
+   The connection details live in localStorage, so this one file can be hosted
+   anywhere - or opened from disk - without baking a key into the page.
+   =========================================================================== */
+
+const CATS = [
+  "card_services","payments_and_transfers","billing_and_fees","account_servicing",
+  "digital_banking_support","fraud_and_disputes","loans_and_credit",
+  "deposits_and_withdrawals","statements_and_documents","collections_and_hardship",
+  "branch_and_atm","new_account_and_onboarding","closure_and_retention","other"
+];
+const SERIES = ["--s1","--s2","--s3","--s4","--s5","--s6"];
+const SENT_ORDER = ["very_negative","negative","neutral","positive","very_positive"];
+const SENT_RAMP  = ["--seq-650","--seq-550","--seq-450","--seq-350","--seq-250"];
+
+const titleise = s => (s || "").replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+const cssvar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = n => n == null ? "-" : (n >= 10000 ? (n/1000).toFixed(1)+"k" : n.toLocaleString());
+const pct = n => n == null ? "-" : n.toFixed(1) + "%";
+const mins = s => s == null ? "-" : (s/60).toFixed(1) + "m";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const state = {
+  days: 7,
+  filter: "all",
+  tableView: false,
+  demo: false,
+  metrics: null,
+  calls: [],
+  conn: { url: localStorage.getItem("ci_url") || "", key: localStorage.getItem("ci_key") || "" }
+};
+
+/* --------------------------------------------------------------- transport */
+async function api(path) {
+  const base = state.conn.url.replace(/\/$/, "");
+  const r = await fetch(base + path, { headers: { "x-api-key": state.conn.key } });
+  if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+  return r.json();
+}
+
+async function postReview(callId, body) {
+  if (state.demo) return { review_state: body.edited_summary ? "edited" : "accepted" };
+  const base = state.conn.url.replace(/\/$/, "");
+  const r = await fetch(`${base}/calls/${encodeURIComponent(callId)}/review`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": state.conn.key },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error(`${r.status}`);
+  return r.json();
+}
+
+/* ------------------------------------------------------------- sample data */
+/* Shaped like the real API response so every render path is exercised offline. */
+function sampleData(days) {
+  let seed = 20261024;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const weights = { card_services:18, payments_and_transfers:16, billing_and_fees:14,
+    account_servicing:12, digital_banking_support:11, fraud_and_disputes:9,
+    loans_and_credit:7, deposits_and_withdrawals:5, statements_and_documents:3,
+    collections_and_hardship:2, branch_and_atm:2, new_account_and_onboarding:1,
+    closure_and_retention:1, other:1 };
+  const pickCat = (bump) => {
+    const w = { ...weights };
+    if (bump) w.billing_and_fees *= 2.6;
+    const tot = Object.values(w).reduce((a,b)=>a+b,0);
+    let r = rnd() * tot;
+    for (const k of Object.keys(w)) { r -= w[k]; if (r <= 0) return k; }
+    return "other";
+  };
+
+  const trend = [], rows = [], catCount = {}, prevCat = {}, sent = {}, flags = {}, res = {};
+  const today = new Date();
+  const SUMMARIES = {
+    billing_and_fees: "The customer queried a $36 overdraft fee applied on Tuesday. The agent confirmed a car payment cleared before the paycheck became available, explained the timing difference between pending and available balances, and requested a courtesy refund as this was a first occurrence in twelve months. A low-balance alert was set at $100 at the customer's request.",
+    fraud_and_disputes: "The customer reported three transactions they did not authorise totalling $592, two at a Dallas gas station and one online. The agent blocked the card, filed an unauthorised transaction claim, and explained that provisional credit would be applied within ten business days. A note was added to waive any returned-payment fee if rent fails before the credit posts.",
+    payments_and_transfers: "The customer sent $800 by Zelle to a mistyped phone number and asked for a reversal. The agent explained that settled Zelle payments cannot be recalled unilaterally, filed a recall request with the receiving bank, and committed to written confirmation. The customer asked that their dissatisfaction with the process be recorded.",
+    card_services: "The customer's debit card expires this month and the replacement was posted to a previous address. The agent cancelled the misdirected card, updated the address, and expedited a new card for two-business-day delivery at no charge.",
+    account_servicing: "The customer asked to update their mailing address after a move in September. The agent verified identity, applied the change, and confirmed statements would follow the new address from the next cycle.",
+    digital_banking_support: "The customer could not complete login because one-time codes were going to a phone number no longer in use. The agent verified identity via recent transactions, updated the number, cleared the failed attempts, and confirmed successful login on the call.",
+    loans_and_credit: "The customer's mortgage payment rose by $270 following a county reassessment and an insurance renewal, plus a $930 escrow shortage spread over twelve months. The agent explained the breakdown, took a one-off payment of the shortage, and confirmed the revised payment on the next statement.",
+    collections_and_hardship: "The customer was laid off six weeks ago and cannot meet the $210 minimum payment on a nine-year account with no prior missed payments. The agent explained the hardship programme, the effect on credit reporting, and began the application on the call.",
+    closure_and_retention: "The customer asked to close a savings account paying 0.65% after comparing an external rate of 4.2%. The agent presented an existing 3.9% high-yield product, moved the $31,000 balance on the call, and set an annual rate review note.",
+    other: "The caller reached personal banking while looking for business lending and was transferred. No account servicing took place."
+  };
+  const FLAGS = { fraud_and_disputes: ["reg_e_unauthorized_eft_claim"],
+                  billing_and_fees: ["reg_z_billing_error_notice"],
+                  collections_and_hardship: ["hardship_or_loss_mitigation_request"] };
+  const NEG = ["fraud_and_disputes","billing_and_fees","collections_and_hardship","closure_and_retention"];
+
+  // Two windows: d in [days, 2*days) is the previous period (for the deltas),
+  // d in [0, days) is the window on screen. Both are in the past.
+  for (let d = 2 * days - 1; d >= 0; d--) {
+    const day = new Date(today); day.setDate(today.getDate() - d);
+    const iso = day.toISOString().slice(0, 10);
+    const dow = day.getDay();
+    const factor = [0.22, 1.35, 1.1, 1.0, 1.0, 1.15, 0.35][dow];
+    const n = Math.max(1, Math.round(30 * factor * (0.85 + rnd() * 0.3)));
+    const inWindow = d < days;
+    const row = { dt: iso, total: 0 };
+    for (let i = 0; i < n; i++) {
+      const cat = pickCat(d <= 3);
+      if (inWindow) {
+        catCount[cat] = (catCount[cat] || 0) + 1;
+        row[cat] = (row[cat] || 0) + 1;
+        row.total++;
+        const neg = NEG.includes(cat) && rnd() < 0.62;
+        const s = neg ? (rnd() < 0.3 ? "very_negative" : "negative")
+                      : (rnd() < 0.08 ? "very_positive" : rnd() < 0.38 ? "positive" : "neutral");
+        sent[s] = (sent[s] || 0) + 1;
+        const f = (FLAGS[cat] && rnd() < 0.55) ? FLAGS[cat] : [];
+        const complaint = neg && rnd() < 0.2;
+        const allF = complaint ? [...f, "cfpb_reportable_complaint"] : f;
+        allF.forEach(x => flags[x] = (flags[x] || 0) + 1);
+        const escalated = complaint || (s === "very_negative" && rnd() < 0.4);
+        const fcr = !escalated && rnd() < 0.72;
+        const status = escalated ? "escalated" : fcr ? "resolved_on_call"
+          : ["pending_bank_action","pending_customer_action","follow_up_scheduled"][Math.floor(rnd()*3)];
+        res[status] = (res[status] || 0) + 1;
+        const conf = +(0.62 + rnd() * 0.35).toFixed(2);
+        if (rows.length < 420) rows.push({
+          call_id: `CALL-${iso.replace(/-/g,"")}-${String(i).padStart(3,"0")}`,
+          dt: iso,
+          started_at: `${iso}T${String(8 + Math.floor(rnd()*11)).padStart(2,"0")}:${String(Math.floor(rnd()*60)).padStart(2,"0")}:00Z`,
+          agent_id: `A-${1000 + Math.floor(rnd()*60)}`,
+          queue: ["retail-deposits","card-services","fraud","digital-support","mortgage-servicing","collections"][Math.floor(rnd()*6)],
+          duration_seconds: Math.max(45, Math.round(560 + rnd()*500)),
+          primary_category: cat,
+          primary_subcategory: cat === "billing_and_fees" ? "overdraft_or_nsf_fee" : "general_information",
+          resolution_status: status,
+          sentiment: s,
+          escalation_requested: escalated,
+          complaint_expressed: complaint,
+          compliance_flags: allF,
+          needs_human_review: allF.length > 0 || conf < 0.7,
+          review_state: (allF.length > 0 || conf < 0.7) ? "pending" : "auto_accepted",
+          confidence: conf,
+          first_contact_resolution: fcr,
+          summary: SUMMARIES[cat] || SUMMARIES.other
+        });
+      } else {
+        prevCat[cat] = (prevCat[cat] || 0) + 1;
+      }
+    }
+    if (inWindow) trend.push(row);
+  }
+
+  const total = Object.values(catCount).reduce((a,b)=>a+b,0);
+  const durs = rows.map(r => r.duration_seconds);
+  const avg = durs.reduce((a,b)=>a+b,0) / durs.length;
+  const share = k => 100 * rows.filter(k).length / rows.length;
+
+  return {
+    range: { from: trend[0]?.dt, to: trend.at(-1)?.dt, days },
+    total_calls: total,
+    kpis: {
+      avg_duration_seconds: avg,
+      total_audio_hours: +(total * avg / 3600).toFixed(1),
+      fcr_pct: share(r => r.first_contact_resolution),
+      escalation_pct: share(r => r.escalation_requested),
+      complaint_pct: share(r => r.complaint_expressed),
+      negative_sentiment_pct: share(r => ["negative","very_negative"].includes(r.sentiment)),
+      needs_review_pct: share(r => r.needs_human_review),
+      repeat_contact_pct: 17.4,
+      compliance_flagged_calls: rows.filter(r => r.compliance_flags.length).length,
+      avg_llm_latency_ms: 3870
+    },
+    categories: Object.entries(catCount).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({key:k,count:v})),
+    sentiment: SENT_ORDER.map(k => ({ key: k, count: sent[k] || 0 })),
+    resolution: Object.entries(res).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({key:k,count:v})),
+    compliance: Object.entries(flags).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({key:k,count:v})),
+    trend,
+    movement: Object.entries(catCount).sort((a,b)=>b[1]-a[1]).map(([k,v]) => ({
+      category: k, current: v, previous: prevCat[k] || 0,
+      change_pct: prevCat[k] ? +(100*(v - prevCat[k]) / prevCat[k]).toFixed(1) : null
+    })),
+    _calls: rows.sort((a,b) => b.started_at.localeCompare(a.started_at))
+  };
+}
+
+/* ------------------------------------------------------------------ tooltip */
+const tip = document.getElementById("tip");
+function showTip(html, ev) {
+  tip.innerHTML = html;
+  tip.style.opacity = "1";
+  const pad = 14, r = tip.getBoundingClientRect();
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - pad;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - pad;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => tip.style.opacity = "0";
+document.addEventListener("scroll", hideTip, true);
+
+/* --------------------------------------------------------------- svg helper */
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+/* ============================ chart 1: categories =========================
+   Horizontal bars. Horizontal because the category names are long - rotated
+   x-axis labels are the most common avoidable chart failure. Sorted by value,
+   value labels on every bar (the contrast relief rule for the light palette),
+   and the period-over-period delta beside each one because a manager acts on
+   the change, not the level. */
+function renderCategories(m) {
+  const host = document.getElementById("catChart");
+  host.innerHTML = "";
+  const data = (m.movement && m.movement.length ? m.movement
+    : m.categories.map(c => ({ category: c.key, current: c.count, change_pct: null })))
+    .slice(0, 9);
+  if (!data.length) { host.innerHTML = '<p class="empty">No calls in this period.</p>'; return; }
+
+  const rowH = 26, gap = 6, labelW = 168, deltaW = 62;
+  const h = data.length * (rowH + gap);
+  const svg = el("svg", { viewBox: `0 0 720 ${h}`, role: "img",
+    "aria-label": "Calls by issue category" }, host);
+  const plotW = 720 - labelW - deltaW - 56;
+  const max = Math.max(...data.map(d => d.current)) || 1;
+  const total = data.reduce((a, d) => a + d.current, 0);
+
+  data.forEach((d, i) => {
+    const y = i * (rowH + gap);
+    const w = Math.max(2, plotW * d.current / max);
+
+    el("text", { x: 0, y: y + rowH * 0.68, class: "catlabel" }, svg)
+      .textContent = titleise(d.category);
+
+    // 4px rounded data-end, square against the baseline.
+    const bar = el("rect", {
+      x: labelW, y: y + 4, width: w, height: rowH - 8,
+      rx: 4, fill: `var(${SERIES[i % SERIES.length]})`
+    }, svg);
+    bar.style.cursor = "default";
+
+    el("text", { x: labelW + w + 8, y: y + rowH * 0.68, class: "dlabel" }, svg)
+      .textContent = d.current.toLocaleString();
+
+    if (d.change_pct != null) {
+      const up = d.change_pct > 0;
+      const t = el("text", {
+        x: 720, y: y + rowH * 0.68, class: "tick", "text-anchor": "end",
+        fill: Math.abs(d.change_pct) < 5 ? "var(--ink-muted)"
+             : up ? "var(--critical)" : "var(--up-good)"
+      }, svg);
+      t.textContent = `${up ? "▲" : "▼"} ${Math.abs(d.change_pct).toFixed(0)}%`;
+    }
+
+    const hit = el("rect", { x: 0, y, width: 720, height: rowH + gap, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", ev => showTip(
+      `<div class="t-title">${titleise(d.category)}</div>
+       <div class="t-row"><span>Calls</span><span>${d.current.toLocaleString()}</span></div>
+       <div class="t-row"><span>Share</span><span>${(100*d.current/total).toFixed(1)}%</span></div>
+       <div class="t-row"><span>Previous period</span><span>${d.previous ?? "-"}</span></div>
+       ${d.change_pct != null ? `<div class="t-row"><span>Change</span><span>${d.change_pct > 0 ? "+" : ""}${d.change_pct}%</span></div>` : ""}`, ev));
+    hit.addEventListener("mouseleave", hideTip);
+  });
+
+  renderMiniTable("catTable",
+    ["Category", "Calls", "Share", "Previous", "Change"],
+    data.map(d => [titleise(d.category), d.current, (100*d.current/total).toFixed(1)+"%",
+                   d.previous ?? "-", d.change_pct == null ? "-" : d.change_pct + "%"]));
+}
+
+/* ============================= chart 2: trend ==============================
+   Stacked bars by day. Stacked rather than grouped because the question is
+   "how much, made of what", and grouped bars at 7-30 days x 6 series is
+   unreadable. 2px surface gap between segments so the boundaries read without
+   an outline. */
+function renderTrend(m) {
+  const host = document.getElementById("trendChart");
+  const legend = document.getElementById("trendLegend");
+  host.innerHTML = ""; legend.innerHTML = "";
+  const trend = m.trend || [];
+  if (!trend.length) { host.innerHTML = '<p class="empty">No calls in this period.</p>'; return; }
+
+  const top = (m.categories || []).slice(0, 5).map(c => c.key);
+  const keys = [...top, "__other"];
+  const rows = trend.map(t => {
+    const o = { dt: t.dt, total: 0 };
+    let other = 0;
+    CATS.forEach(c => { if (top.includes(c)) o[c] = t[c] || 0; else other += t[c] || 0; });
+    o.__other = other;
+    o.total = keys.reduce((a, k) => a + (o[k] || 0), 0) || t.total || 0;
+    return o;
+  });
+
+  const W = 720, H = 240, padL = 34, padB = 26, padT = 10;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": "Daily call volume by category" }, host);
+  const plotW = W - padL - 8, plotH = H - padB - padT;
+  const max = Math.max(...rows.map(r => r.total), 1);
+  const niceMax = Math.ceil(max / 10) * 10 || 10;
+  const bw = Math.min(42, plotW / rows.length - 4);
+  const x = i => padL + (i + 0.5) * (plotW / rows.length) - bw / 2;
+  const y = v => padT + plotH - (v / niceMax) * plotH;
+
+  // Recessive gridlines behind the marks.
+  [0, 0.25, 0.5, 0.75, 1].forEach(f => {
+    const v = niceMax * f;
+    el("line", { x1: padL, x2: W - 8, y1: y(v), y2: y(v),
+      stroke: f === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }, svg);
+    el("text", { x: padL - 8, y: y(v) + 4, class: "tick", "text-anchor": "end" }, svg)
+      .textContent = Math.round(v);
+  });
+
+  const colorOf = k => k === "__other" ? "var(--ink-muted)"
+    : `var(${SERIES[top.indexOf(k) % SERIES.length]})`;
+
+  rows.forEach((r, i) => {
+    let acc = 0;
+    keys.forEach(k => {
+      const v = r[k] || 0;
+      if (!v) return;
+      const yTop = y(acc + v), yBot = y(acc);
+      const hgt = Math.max(1, yBot - yTop - 2); // 2px surface gap between segments
+      el("rect", { x: x(i), y: yTop, width: bw, height: hgt, rx: 2, fill: colorOf(k) }, svg);
+      acc += v;
+    });
+    if (i % Math.ceil(rows.length / 7) === 0) {
+      el("text", { x: x(i) + bw / 2, y: H - 8, class: "tick", "text-anchor": "middle" }, svg)
+        .textContent = r.dt.slice(5);
+    }
+    const hit = el("rect", { x: x(i) - 2, y: padT, width: bw + 4, height: plotH, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", ev => showTip(
+      `<div class="t-title">${r.dt}</div>` +
+      keys.filter(k => r[k]).map(k =>
+        `<div class="t-row"><span>${k === "__other" ? "Other" : titleise(k)}</span><span>${r[k]}</span></div>`).join("") +
+      `<div class="t-row" style="border-top:1px solid var(--grid);margin-top:4px;padding-top:4px">
+         <span>Total</span><span>${r.total}</span></div>`, ev));
+    hit.addEventListener("mouseleave", hideTip);
+  });
+
+  keys.forEach(k => {
+    const s = document.createElement("span");
+    s.innerHTML = `<i class="swatch" style="background:${colorOf(k)}"></i>${k === "__other" ? "Other" : titleise(k)}`;
+    legend.appendChild(s);
+  });
+
+  renderMiniTable("trendTable",
+    ["Day", ...keys.map(k => k === "__other" ? "Other" : titleise(k)), "Total"],
+    rows.map(r => [r.dt, ...keys.map(k => r[k] || 0), r.total]));
+}
+
+/* =========================== chart 3: sentiment ============================
+   An ordered five-step single-hue ramp, not five categorical hues: sentiment is
+   ordinal, so the colour should carry the order. Steps chosen to clear the
+   ordinal contrast floor on both surfaces. */
+function renderSentiment(m) {
+  const host = document.getElementById("sentChart");
+  host.innerHTML = "";
+  const data = SENT_ORDER.map((k, i) => ({
+    key: k,
+    count: (m.sentiment || []).find(s => s.key === k)?.count || 0,
+    color: `var(${SENT_RAMP[i]})`
+  }));
+  const total = data.reduce((a, d) => a + d.count, 0);
+  if (!total) { host.innerHTML = '<p class="empty">No calls in this period.</p>'; return; }
+
+  const rowH = 30, labelW = 120;
+  const h = data.length * rowH;
+  const svg = el("svg", { viewBox: `0 0 560 ${h}`, role: "img",
+    "aria-label": "Customer sentiment distribution" }, host);
+  const plotW = 560 - labelW - 72;
+  const max = Math.max(...data.map(d => d.count));
+
+  data.forEach((d, i) => {
+    const y = i * rowH;
+    const w = Math.max(2, plotW * d.count / max);
+    el("text", { x: 0, y: y + rowH * 0.62, class: "catlabel" }, svg).textContent = titleise(d.key);
+    el("rect", { x: labelW, y: y + 5, width: w, height: rowH - 12, rx: 4, fill: d.color }, svg);
+    el("text", { x: labelW + w + 8, y: y + rowH * 0.62, class: "dlabel" }, svg)
+      .textContent = `${d.count.toLocaleString()}  (${(100*d.count/total).toFixed(0)}%)`;
+    const hit = el("rect", { x: 0, y, width: 560, height: rowH, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", ev => showTip(
+      `<div class="t-title">${titleise(d.key)}</div>
+       <div class="t-row"><span>Calls</span><span>${d.count}</span></div>
+       <div class="t-row"><span>Share</span><span>${(100*d.count/total).toFixed(1)}%</span></div>`, ev));
+    hit.addEventListener("mouseleave", hideTip);
+  });
+
+  renderMiniTable("sentTable", ["Sentiment", "Calls", "Share"],
+    data.map(d => [titleise(d.key), d.count, (100*d.count/total).toFixed(1) + "%"]));
+}
+
+/* ========================== chart 4: compliance ============================
+   Status colours, each with an explicit label, never colour alone. */
+function renderFlags(m) {
+  const host = document.getElementById("flagChart");
+  host.innerHTML = "";
+  const data = (m.compliance || []).filter(f => f.key !== "none").slice(0, 8);
+  if (!data.length) {
+    host.innerHTML = '<p class="empty">No regulatory flags raised in this period.</p>';
+    renderMiniTable("flagTable", ["Flag", "Calls"], []);
+    return;
+  }
+  const SEV = {
+    reg_e_unauthorized_eft_claim: "critical",
+    cfpb_reportable_complaint: "critical",
+    fcra_credit_report_dispute: "critical",
+    elder_financial_exploitation_suspected: "critical",
+    reg_z_billing_error_notice: "serious",
+    fdcpa_collection_contact_issue: "serious",
+    udaap_risk_language: "serious",
+    hardship_or_loss_mitigation_request: "warning",
+    reg_cc_funds_availability: "warning",
+    scra_or_mla_servicemember: "warning"
+  };
+  const rowH = 28, labelW = 250;
+  const svg = el("svg", { viewBox: `0 0 620 ${data.length * rowH}`, role: "img",
+    "aria-label": "Regulatory flags raised" }, host);
+  const plotW = 620 - labelW - 60;
+  const max = Math.max(...data.map(d => d.count));
+
+  data.forEach((d, i) => {
+    const y = i * rowH;
+    const sev = SEV[d.key] || "warning";
+    const w = Math.max(2, plotW * d.count / max);
+    el("text", { x: 0, y: y + rowH * 0.64, class: "catlabel" }, svg)
+      .textContent = titleise(d.key).replace(/\bReg (\w)/, (_, c) => "Reg " + c.toUpperCase());
+    el("rect", { x: labelW, y: y + 5, width: w, height: rowH - 12, rx: 4, fill: `var(--${sev})` }, svg);
+    el("text", { x: labelW + w + 8, y: y + rowH * 0.64, class: "dlabel" }, svg)
+      .textContent = d.count.toLocaleString();
+    const hit = el("rect", { x: 0, y, width: 620, height: rowH, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", ev => showTip(
+      `<div class="t-title">${titleise(d.key)}</div>
+       <div class="t-row"><span>Severity</span><span>${sev}</span></div>
+       <div class="t-row"><span>Calls</span><span>${d.count}</span></div>`, ev));
+    hit.addEventListener("mouseleave", hideTip);
+  });
+
+  renderMiniTable("flagTable", ["Flag", "Severity", "Calls"],
+    data.map(d => [titleise(d.key), SEV[d.key] || "warning", d.count]));
+}
+
+/* ------------------------------------------------- table view (relief rule) */
+function renderMiniTable(id, headers, rows) {
+  const host = document.getElementById(id);
+  if (!host) return;
+  host.innerHTML = `<table><thead><tr>${
+    headers.map((h, i) => `<th class="${i ? "num" : ""}">${esc(h)}</th>`).join("")
+  }</tr></thead><tbody>${
+    rows.map(r => `<tr style="cursor:default">${
+      r.map((c, i) => `<td class="${i ? "num" : ""}">${esc(c)}</td>`).join("")
+    }</tr>`).join("")
+  }</tbody></table>`;
+}
+
+/* ------------------------------------------------------------- stat tiles */
+function renderTiles(m) {
+  const k = m.kpis || {};
+  const tiles = [
+    { label: "Calls processed", value: fmt(m.total_calls), note: `${m.range?.days || state.days} days` },
+    { label: "Agent hours summarised", value: k.total_audio_hours != null ? fmt(Math.round(k.total_audio_hours)) : "-",
+      note: `avg ${mins(k.avg_duration_seconds)} per call` },
+    { label: "First contact resolution", value: pct(k.fcr_pct), note: "resolved without follow-up" },
+    { label: "Negative sentiment", value: pct(k.negative_sentiment_pct), note: "every call, not a survey sample", bad: k.negative_sentiment_pct > 25 },
+    { label: "Escalation requested", value: pct(k.escalation_pct), note: "asked for a supervisor" },
+    { label: "Flagged for compliance", value: fmt(k.compliance_flagged_calls), note: `${pct(k.needs_review_pct)} queued for review`, bad: k.compliance_flagged_calls > 0 }
+  ];
+  document.getElementById("tiles").innerHTML = tiles.map(t => `
+    <div class="card tile">
+      <div class="label">${esc(t.label)}</div>
+      <div class="value">${esc(t.value)}</div>
+      <div class="delta">${esc(t.note)}</div>
+    </div>`).join("");
+}
+
+/* ------------------------------------------------------------- calls table */
+function renderCalls() {
+  const host = document.getElementById("callsTable");
+  let rows = state.calls;
+  if (state.filter === "review") rows = rows.filter(r => r.needs_human_review);
+  if (state.filter === "flagged") rows = rows.filter(r => (r.compliance_flags || []).filter(f => f !== "none").length);
+  const matched = rows.length;
+  rows = rows.slice(0, 40);
+
+  if (!rows.length) { host.innerHTML = '<p class="empty">No calls match this filter.</p>'; return; }
+
+  host.innerHTML = `<table><thead><tr>
+      <th>Call</th><th>Category</th><th>Outcome</th><th>Sentiment</th>
+      <th class="num">Length</th><th>Status</th><th>Summary</th>
+    </tr></thead><tbody>${rows.map(r => `
+      <tr data-id="${esc(r.call_id)}">
+        <td class="mono">${esc(r.call_id.replace(/^CALL-/, ""))}<div class="tick" style="color:var(--ink-muted);font-size:11px">${esc((r.started_at||"").slice(0,16).replace("T"," "))}</div></td>
+        <td>${esc(titleise(r.primary_category))}<div style="color:var(--ink-muted);font-size:11px">${esc(titleise(r.primary_subcategory))}</div></td>
+        <td>${esc(titleise(r.resolution_status))}</td>
+        <td>${esc(titleise(r.sentiment))}</td>
+        <td class="num">${mins(r.duration_seconds)}</td>
+        <td>${
+          (r.compliance_flags || []).filter(f => f !== "none").length
+            ? '<span class="chip flag">flagged</span>'
+            : r.needs_human_review ? '<span class="chip review">review</span>'
+            : '<span class="chip ok">auto</span>'
+        }</td>
+        <td><div class="truncate" style="color:var(--ink-2)">${esc(r.summary || "")}</div></td>
+      </tr>`).join("")}</tbody></table>
+    ${matched > rows.length ? `<p class="note" style="margin:10px 0 0">Showing ${rows.length} of ${matched} matching calls. Narrow the date range or the filter to see others.</p>` : ""}`;
+
+  host.querySelectorAll("tbody tr").forEach(tr =>
+    tr.addEventListener("click", () => openCall(tr.dataset.id)));
+}
+
+/* ----------------------------------------------------------------- drawer */
+const drawer = document.getElementById("drawer");
+const scrim = document.getElementById("scrim");
+
+function closeDrawer() {
+  drawer.classList.remove("open"); scrim.classList.remove("open");
+  drawer.setAttribute("aria-hidden", "true");
+}
+document.getElementById("dClose").addEventListener("click", closeDrawer);
+scrim.addEventListener("click", closeDrawer);
+addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+async function openCall(id) {
+  const row = state.calls.find(c => c.call_id === id);
+  document.getElementById("dTitle").textContent = id;
+  document.getElementById("dSub").textContent = row
+    ? `${titleise(row.primary_category)} · ${row.agent_id || ""} · ${mins(row.duration_seconds)}` : "";
+  const body = document.getElementById("dBody");
+  body.innerHTML = '<p class="empty">Loading…</p>';
+  drawer.classList.add("open"); scrim.classList.add("open");
+  drawer.setAttribute("aria-hidden", "false");
+
+  let full = row;
+  if (!state.demo) {
+    try { full = await api(`/calls/${encodeURIComponent(id)}`); }
+    catch (e) { /* fall back to the list row */ }
+  }
+  if (!full) { body.innerHTML = '<p class="empty">Not found.</p>'; return; }
+
+  const flags = (full.compliance_flags || []).filter(f => f !== "none");
+  const actions = full.action_items || [];
+  body.innerHTML = `
+    <h3>Generated wrap-up note</h3>
+    <div>${esc(full.edited_summary || full.summary || "")}</div>
+    ${full.edited_summary ? '<div class="tick" style="margin-top:6px">Edited by ' + esc(full.edited_by || "an agent") + '</div>' : ""}
+
+    ${actions.length ? `<h3>Action items</h3><ul style="margin:0;padding-left:20px">${
+      actions.map(a => `<li><strong>${esc(a.owner)}</strong> — ${esc(a.description)}${a.due ? ` <span class="tick">(${esc(a.due)})</span>` : ""}</li>`).join("")
+    }</ul>` : ""}
+
+    <h3>Extracted</h3>
+    <dl class="kv">
+      <dt>Reason for call</dt><dd>${esc(full.reason_for_call || "-")}</dd>
+      <dt>Category</dt><dd>${esc(titleise(full.primary_category))} / ${esc(titleise(full.primary_subcategory))}</dd>
+      <dt>Products</dt><dd>${esc((full.products || []).map(titleise).join(", ") || "-")}</dd>
+      <dt>Outcome</dt><dd>${esc(titleise(full.resolution_status))}${full.first_contact_resolution ? " (first contact)" : ""}</dd>
+      <dt>Sentiment</dt><dd>${esc(titleise(full.sentiment))}${full.sentiment_trend ? ` · ${esc(full.sentiment_trend)}` : ""}</dd>
+      <dt>Escalation asked</dt><dd>${full.escalation_requested ? "Yes" : "No"}</dd>
+      <dt>Complaint</dt><dd>${full.complaint_expressed ? "Yes" : "No"}${full.complaint_quote ? ` — “${esc(full.complaint_quote)}”` : ""}</dd>
+      <dt>Regulatory flags</dt><dd>${flags.length ? flags.map(f => `<span class="chip flag">${esc(titleise(f))}</span>`).join(" ") : "None"}</dd>
+      <dt>Model confidence</dt><dd>${full.confidence ?? "-"}${full.needs_human_review ? ` · review: ${esc(full.review_reason || "flagged")}` : ""}</dd>
+      <dt>Model</dt><dd class="mono" style="font-size:12px">${esc(full.model_id || "-")}<br>${esc(full.prompt_version || "")}</dd>
+    </dl>
+
+    ${full.coaching_note ? `<h3>Coaching note</h3><div>${esc(full.coaching_note)}</div>` : ""}
+
+    ${full.dialogue ? `<h3>Transcript (PII redacted at source)</h3>
+      <div class="transcript">${esc(full.dialogue)}</div>` : ""}
+
+    <h3>Agent review</h3>
+    <p class="note" style="margin:0 0 8px">Edit the note if it is wrong. The original is kept — the difference between the two is how this system is measured.</p>
+    <textarea id="editBox">${esc(full.edited_summary || full.summary || "")}</textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn primary" id="acceptBtn">Accept as written</button>
+      <button class="btn" id="saveEditBtn">Save edit</button>
+      <span id="reviewMsg" class="tick"></span>
+    </div>`;
+
+  const msg = body.querySelector("#reviewMsg");
+  body.querySelector("#acceptBtn").addEventListener("click", async () => {
+    try { await postReview(id, { accept: true, reviewer: "dashboard" }); msg.textContent = "Accepted."; }
+    catch (e) { msg.textContent = "Failed: " + e.message; }
+  });
+  body.querySelector("#saveEditBtn").addEventListener("click", async () => {
+    const edited = body.querySelector("#editBox").value.trim();
+    try {
+      await postReview(id, { edited_summary: edited, reviewer: "dashboard" });
+      msg.textContent = "Edit saved.";
+      const r = state.calls.find(c => c.call_id === id);
+      if (r) r.summary = edited;
+      renderCalls();
+    } catch (e) { msg.textContent = "Failed: " + e.message; }
+  });
+}
+
+/* ------------------------------------------------------------------- load */
+function renderAll(m) {
+  document.getElementById("subtitle").textContent =
+    `${m.range?.from || ""} to ${m.range?.to || ""} · ${fmt(m.total_calls)} calls` +
+    (state.demo ? " · sample data" : "");
+  renderTiles(m);
+  renderCategories(m);
+  renderTrend(m);
+  renderSentiment(m);
+  renderFlags(m);
+  renderCalls();
+}
+
+function banner(text, show = true) {
+  const b = document.getElementById("banner");
+  b.textContent = text;
+  b.classList.toggle("hide", !show);
+}
+
+function isoDaysAgo(n) {
+  const d = new Date(); d.setDate(d.getDate() - n);
+  return d.toISOString().slice(0, 10);
+}
+
+async function load() {
+  if (state.demo || !state.conn.url) {
+    state.demo = true;
+    const m = sampleData(state.days);
+    state.metrics = m;
+    state.calls = m._calls;
+    renderAll(m);
+    banner("Showing generated sample data. Use “Connection” to point this at your deployed pipeline.");
+    return;
+  }
+  banner("Loading…");
+  try {
+    const from = isoDaysAgo(state.days - 1);
+    const [m, c] = await Promise.all([
+      api(`/metrics?from=${from}`),
+      api(`/calls?from=${from}&limit=200`)
+    ]);
+    state.metrics = m;
+    state.calls = c.calls || [];
+    renderAll(m);
+    if (!m.total_calls) {
+      banner("Connected, but no calls have been processed in this window yet. Upload a recording, or run scripts/seed_dashboard_data.py to populate history.");
+    } else {
+      banner("", false);
+    }
+  } catch (e) {
+    banner(`Could not reach the API (${e.message}). Check the URL and key under “Connection”. Showing sample data meanwhile.`);
+    state.demo = true;
+    const m = sampleData(state.days);
+    state.metrics = m; state.calls = m._calls;
+    renderAll(m);
+  }
+}
+
+/* ------------------------------------------------------------------ wiring */
+document.querySelectorAll('.seg [data-days]').forEach(b =>
+  b.addEventListener("click", () => {
+    document.querySelectorAll('.seg [data-days]').forEach(x => x.setAttribute("aria-pressed", "false"));
+    b.setAttribute("aria-pressed", "true");
+    state.days = +b.dataset.days;
+    load();
+  }));
+
+document.querySelectorAll('.seg [data-filter]').forEach(b =>
+  b.addEventListener("click", () => {
+    document.querySelectorAll('.seg [data-filter]').forEach(x => x.setAttribute("aria-pressed", "false"));
+    b.setAttribute("aria-pressed", "true");
+    state.filter = b.dataset.filter;
+    renderCalls();
+  }));
+
+document.getElementById("tableToggle").addEventListener("click", e => {
+  state.tableView = !state.tableView;
+  e.target.setAttribute("aria-pressed", String(state.tableView));
+  e.target.textContent = state.tableView ? "Chart view" : "Table view";
+  ["cat", "trend", "sent", "flag"].forEach(k => {
+    document.getElementById(k + "Chart").classList.toggle("hide", state.tableView);
+    document.getElementById(k + "Table").classList.toggle("hide", !state.tableView);
+  });
+  document.getElementById("trendLegend").classList.toggle("hide", state.tableView);
+});
+
+document.getElementById("themeToggle").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const next = cur === "dark" ? "light" : cur === "light" ? "dark"
+    : (matchMedia("(prefers-color-scheme: dark)").matches ? "light" : "dark");
+  document.documentElement.setAttribute("data-theme", next);
+  try { localStorage.setItem("ci_theme", next); } catch (e) {}
+  if (state.metrics) renderAll(state.metrics);
+});
+
+document.getElementById("settingsBtn").addEventListener("click", () => {
+  const s = document.getElementById("setup");
+  s.classList.toggle("hide");
+  document.getElementById("apiUrl").value = state.conn.url;
+  document.getElementById("apiKey").value = state.conn.key;
+});
+
+document.getElementById("saveConn").addEventListener("click", () => {
+  state.conn.url = document.getElementById("apiUrl").value.trim();
+  state.conn.key = document.getElementById("apiKey").value.trim();
+  try {
+    localStorage.setItem("ci_url", state.conn.url);
+    localStorage.setItem("ci_key", state.conn.key);
+  } catch (e) {}
+  state.demo = false;
+  document.getElementById("setup").classList.add("hide");
+  load();
+});
+
+document.getElementById("demoBtn").addEventListener("click", () => {
+  state.demo = true;
+  document.getElementById("setup").classList.add("hide");
+  load();
+});
+
+document.getElementById("clearConn").addEventListener("click", () => {
+  state.conn = { url: "", key: "" };
+  try { localStorage.removeItem("ci_url"); localStorage.removeItem("ci_key"); } catch (e) {}
+  document.getElementById("apiUrl").value = "";
+  document.getElementById("apiKey").value = "";
+  state.demo = true;
+  load();
+});
+
+try {
+  const t = localStorage.getItem("ci_theme");
+  if (t) document.documentElement.setAttribute("data-theme", t);
+} catch (e) {}
+
+if (!state.conn.url) document.getElementById("setup").classList.remove("hide");
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# scripts/deploy.sh builds build/layer from requirements.txt on every run,
+# so nothing in build/ belongs in version control.
+build/
+
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+infra/terraform.tfvars
+
+__pycache__/
+*.pyc
+.pytest_cache/
+runs/

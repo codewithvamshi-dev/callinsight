@@ -1,0 +1,25 @@
+# Copy to terraform.tfvars and edit. See docs/RUNBOOK.md section 4.
+
+aws_region           = "us-east-1"
+environment          = "dev"
+alert_email          = "you@example.com"   # confirm the SNS email AWS sends you
+compliance_email     = ""                  # falls back to alert_email
+monthly_budget_usd   = 40                  # notifies at 50 / 80 / 100%
+
+# Verify these exist for your account:
+#   aws bedrock list-inference-profiles --region us-east-1 \
+#     --query 'inferenceProfileSummaries[].inferenceProfileId' --output table
+model_id             = "us.anthropic.claude-3-5-haiku-20241022-v1:0"
+escalation_model_id  = "us.anthropic.claude-sonnet-4-20250514-v1:0"
+enable_escalation    = true
+confidence_floor     = 0.6
+
+transcribe_mode      = "standard"   # or "call_analytics" (+25%, adds talk metrics)
+audio_layout         = "channel"    # "speaker" if your recordings are mono
+language_code        = "en-US"
+redaction_output     = "redacted"   # Transcribe never stores the unredacted text
+
+audio_retention_days      = 30
+transcript_retention_days = 180
+reserved_concurrency      = 10      # spend brake on the Bedrock Lambda
+log_retention_days        = 14
